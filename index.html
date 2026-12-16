@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Macarena Cárdenas | Artista Visual</title>
+  <meta name="description" content="Explore the work of Macarena Cárdenas. Textile art, photographic weaving and mixed media.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a href="#available" class="logo" id="logo">Artist Name</a>
+    <button class="menu-toggle" aria-label="Open menu" aria-expanded="false">Menu</button>
+    <nav class="nav">
+      <a href="#available">Available</a>
+      <a href="#archive">Archive</a>
+	  <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1 id="intro-name">Artist Name</h1>
+      <p id="intro-tagline"></p>
+    </section>
+
+    <section id="available" class="section">
+      <div class="section-head">
+        <h2>Available work</h2>
+        <p class="section-note">Click any piece for details or to ask about it.</p>
+      </div>
+      <div class="gallery" id="gallery-available"></div>
+    </section>
+
+    <section id="archive" class="section">
+      <div class="section-head">
+        <h2>Archive</h2>
+        <p class="section-note">Previous work, now in private collections.</p>
+      </div>
+      <div class="gallery" id="gallery-archive"></div>
+    </section>
+
+    <section id="about" class="section about">
+      <img id="about-photo" alt="Portrait of the artist">
+      <div>
+        <h2>About</h2>
+        <div id="about-text"></div>
+      </div>
+    </section>
+
+    <section id="contact" class="section contact">
+      <h2>Contact</h2>
+      <p>For purchases, commissions or questions, get in touch:</p>
+      <div class="contact-buttons" id="contact-buttons"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span id="footer-name"></span> · <span id="year"></span>
+  </footer>
+
+  <!-- Detail view (opens when a piece is clicked) -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox-close" aria-label="Close">×</button>
+    <div class="lightbox-inner">
+      <img id="lb-image" alt="">
+      <div class="lb-info">
+        <h3 id="lb-title"></h3>
+        <p id="lb-details"></p>
+        <p id="lb-price" class="lb-price"></p>
+        <div id="lb-buttons" class="contact-buttons"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="artworks.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
