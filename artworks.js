@@ -28,8 +28,8 @@ const ARTWORKS = [
     medium: "Mixed media",
     size: "",
     price: "",
-    status: "Vendido",
-    image: "images/tejido1.webp"
+    status: "available",
+    image: "images/tejido1.jpg"
   },
   {
     title: "Tejido II",
@@ -37,8 +37,8 @@ const ARTWORKS = [
     medium: "Mixed media",
     size: "",
     price: "",
-    status: "Disponible",
-    image: "images/tejido2.webp"
+    status: "available",
+    image: "images/tejido2.jpg"
   },
   {
     title: "Tejido III",
@@ -46,8 +46,8 @@ const ARTWORKS = [
     medium: "Photographic weaving",
     size: "",
     price: "",
-    status: "Disponible",
-    image: "images/tejido3.webp"
+    status: "sold",
+    image: "images/tejido3.jpg"
   },
   {
     title: "Tejido IV",
@@ -55,8 +55,8 @@ const ARTWORKS = [
     medium: "Photographic weaving",
     size: "",
     price: "",
-    status: "Disponible",
-    image: "images/tejido4.webp"
+    status: "available",
+    image: "images/tejido4.jpg"
   },
   {
     title: "Mercado",
@@ -64,8 +64,8 @@ const ARTWORKS = [
     medium: "Photographic weaving",
     size: "",
     price: "",
-    status: "Disponible",
-    image: "images/mercado.webp"
+    status: "available",
+    image: "images/mercado.jpg"
   },
   {
     title: "Yeso",
@@ -73,7 +73,7 @@ const ARTWORKS = [
     medium: "Mixed media",
     size: "",
     price: "",
-    status: "Vendido",
+    status: "sold",
     image: "images/yeso.jpg"
   }
 ];
