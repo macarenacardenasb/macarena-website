@@ -16,7 +16,7 @@ const SITE = {
     "Through weaving, photographic imagery and mixed media, her work brings together textures, fragments and everyday scenes."
   ],
 
-  aboutPhoto: "images/macarena.webp"
+  aboutPhoto: "images/macarena.jpg"
 };
 
 /* ARTWORKS */
