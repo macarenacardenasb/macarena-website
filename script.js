@@ -1,122 +1,108 @@
-/* Builds the page from artworks.js. You shouldn't need to edit this file. */
+const $=id=>document.getElementById(id), el=(tag,text,cls)=>{let e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+let lang='es',filter='all',active=null,idx=0,kind='artwork';
+const t=(es,en)=>lang==='es'?es:en, artist=(key,es='',en='')=>DATA.artist[key]?.[lang]||t(es,en), localized=(a,key)=>a[key+'_'+lang]||a[key+'_es']||a[key]||'';
+const title=a=>a.title||a.id.replace(/([a-z])(\d)/g,'$1 $2').replace(/^./,x=>x.toUpperCase());
+const size=a=>a.dimensions_note||(a.height_cm&&a.width_cm?[a.height_cm,a.width_cm,a.depth_cm].filter(x=>x!=null).join(' × ')+' cm':'');
+const status=a=>({available:t('Disponible','Available'),sold:t('Vendida','Sold'),unavailable:t('No disponible','Unavailable')})[a.status];
+const price=a=>a.status==='available'?(/^yes$/i.test(DATA.settings.show_prices)&&a.price_pen!=null?'S/ '+Number(a.price_pen).toLocaleString('en-US'):t('Precio a consultar','Price on request')):status(a);
+function links(node,a){node.replaceChildren();let msg=a?(a.status==='available'?t('Hola, me interesa la obra ','Hello, I am interested in '):t('Hola, quisiera consultar por un encargo inspirado en ','Hello, I would like to ask about a commission inspired by '))+title(a):t('Hola, quisiera consultar por tu trabajo.','Hello, I would like to inquire about your work.');let s=DATA.settings;let entries=[];if(s.phone)entries.push(['WhatsApp','https://wa.me/'+String(s.phone).replace(/\D/g,'')+'?text='+encodeURIComponent(msg)]);if(s.email)entries.push(['Email','mailto:'+s.email+'?subject='+encodeURIComponent(a?title(a):t('Consulta','Inquiry'))+'&body='+encodeURIComponent(msg)]);if(!a&&s.instagram)entries.push(['Instagram','https://www.instagram.com/'+s.instagram.replace(/^@/,'')+'/']);for(let [label,url] of entries){let x=el('a',label,'btn');x.href=url;x.target='_blank';x.rel='noopener';node.append(x)}}
+function openDetail(a,type='artwork',start=0){active=a;kind=type;idx=start;detail();$('detail').showModal()}
+function image(src,alt,cls){let im=el('img',null,cls);im.src=src;im.alt=alt;im.loading='lazy';return im}
+function placeholder(label){return el('div',label,'photo-placeholder')}
+function gallery(node,items){node.replaceChildren();if(!items.length)node.append(el('p',t('No hay obras en esta selección.','No works in this selection.'),'empty'));for(let a of items){let b=el('button',null,'card artwork'),im=image(a.images[0],title(a));let info=el('div',null,'card-info'),left=el('div');left.append(el('div',title(a),'card-title'),el('span',size(a),'card-meta'));let p=el('span',price(a),'card-price '+a.status);info.append(left,p);b.append(im,info);b.onclick=()=>openDetail(a);node.append(b)}}
+function detail(){let a=active, imgs=a.images||[];$('detail-media').hidden=!imgs.length;document.querySelector('.detail-grid').classList.toggle('text-only',!imgs.length);if(imgs.length){$('photo').src=imgs[idx];$('photo').alt=title(a)}else $('photo').removeAttribute('src');$('thumbs').replaceChildren();if(imgs.length>1)imgs.forEach((src,i)=>{let b=el('button');b.setAttribute('aria-pressed',i===idx);b.append(image(src,t('Vista ','View ')+(i+1)));b.onclick=()=>{idx=i;detail()};$('thumbs').append(b)});let n=$('info'),h=el('h2',title(a));h.id='detail-title';n.replaceChildren(h);let meta=kind==='artwork'?[a.year,localized(a,'medium'),size(a)]:kind==='project'?[a.year,localized(a,'medium'),localized(a,'dimensions')]:[a.year,a.venue,a.location,localized(a,'type')];n.append(el('p',meta.filter(Boolean).join(' · '),'detail-meta'));if(kind==='artwork'){n.append(el('p',price(a),'detail-price'));if(a.framed)n.append(el('p',a.framed==='Yes'?t('Con marco','Framed'):t('Sin marco','Unframed')))}let d=localized(a,'description');if(d)n.append(el('p',d));if(a.credits)n.append(el('p',t('Créditos: ','Credits: ')+a.credits,'section-note'));if(kind==='artwork'){n.append(el('p',a.status==='available'?t('Consulta por esta obra','Inquire about this work'):t('Consulta por un encargo similar','Ask about a similar commission')));let l=el('div',null,'contact-buttons');links(l,a);n.append(l)}else if(a.video_url&&/^https:\/\//i.test(a.video_url)){let v=el('a',t('Ver video','Watch video'),'btn');v.href=a.video_url;v.target='_blank';v.rel='noopener';n.append(v)}}
+function projectCard(a,type){let b=el('button',null,'editorial-card '+type);let media=el('div',null,'editorial-media');if(a.images?.length)media.append(image(a.images[0],title(a)));else if(DATA.preview)media.append(placeholder(type==='exhibition'?t('Fotografía de exposición pendiente','Exhibition photo pending'):t('Fotografía de proyecto pendiente','Project photo pending')));else media.hidden=true;b.append(media);let copy=el('div',null,'editorial-copy');copy.append(el('span',String(a.year||''),'eyebrow'),el('h3',title(a)),el('p',type==='project'?localized(a,'medium'):a.venue||localized(a,'type')));b.append(copy);b.onclick=()=>openDetail(a,type);return b}
+// Visibility and presentation order. Local testing overrides are never used
+// in data generated by the production Google Sheets build (preview=false).
+const isYes=v=>/^(yes|si|sí|true|1)$/i.test(String(v??'').trim());
+function sortedByOrder(items){
+ const order=a=>a.display_order==null||String(a.display_order).trim()===''||!Number.isFinite(Number(a.display_order))?Infinity:Number(a.display_order);
+ return [...items].sort((a,b)=>{const x=order(a),y=order(b);return x===y?0:x-y});
+}
+const chronological=items=>[...items].sort((a,b)=>Number(b.year||0)-Number(a.year||0));
+function configureEditorial(){
+ const local=DATA.preview&&typeof LOCAL_SELECTION!=='undefined'?LOCAL_SELECTION:null;
+ const visible=rows=>rows.filter(a=>a.published==null||isYes(a.published));
+ const chosen=(rows,ids)=>ids.map(id=>rows.find(a=>a.id===id)).filter(Boolean).filter((a,i,arr)=>arr.indexOf(a)===i);
+ const projects=DATA.projects||[], exhibitions=DATA.exhibitions||[];
+ DATA.projects=Array.isArray(local?.projects)?chosen(projects,local.projects):sortedByOrder(visible(projects));
+ DATA.exhibitions=chronological(Array.isArray(local?.exhibitions)?chosen(exhibitions,local.exhibitions):visible(exhibitions));
+ if(Array.isArray(local?.featuredExhibitions)){
+  const ids=local.featuredExhibitions;
+  for(const a of DATA.exhibitions){const i=ids.indexOf(a.id);a.featured=i>=0?'Yes':'No';if(i>=0)a.display_order=i+1}
+ }
+}
+configureEditorial();
 
-(function () {
-  const $ = (id) => document.getElementById(id);
+function editorial(){let ps=DATA.projects||[],ex=DATA.exhibitions||[];$('projects-intro').textContent=t('Investigaciones, instalaciones y procesos que expanden mi práctica artística.','Research, installations and processes that expand my artistic practice.');$('project-grid').replaceChildren(...ps.map(a=>projectCard(a,'project')));$('projects').hidden=!ps.length;$('exhibitions').hidden=!ex.length;renderExhibitions();renderAbout()}
 
-  // ---------- Fill in site text ----------
-  document.title = SITE.artistName;
-  $("logo").textContent = SITE.artistName;
-  $("intro-name").textContent = SITE.artistName;
-  $("intro-tagline").textContent = SITE.tagline;
-  $("footer-name").textContent = "© " + SITE.artistName;
-  $("year").textContent = new Date().getFullYear();
-  $("about-photo").src = SITE.aboutPhoto;
-  $("about-text").innerHTML = SITE.about.map((p) => `<p>${escapeHtml(p)}</p>`).join("");
 
-  // ---------- Contact links ----------
-  function contactLinks(artwork) {
-    const links = [];
-    const msg = artwork
-      ? `Hi! I'm interested in "${artwork.title}" (${artwork.size}). Is it still available?`
-      : `Hi! I'd like to ask about your work.`;
-
-    if (SITE.whatsapp) {
-      links.push({ label: "WhatsApp", href: `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(msg)}` });
-    }
-    if (SITE.email) {
-      const subject = artwork ? `Inquiry: ${artwork.title}` : "Inquiry";
-      links.push({ label: "Email", href: `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}` });
-    }
-    if (SITE.instagram) {
-      links.push({ label: "Instagram", href: `https://ig.me/m/${SITE.instagram}` });
-    }
-    return links;
+function renderExhibitions(){const ex=DATA.exhibitions||[];$('exhibition-grid').replaceChildren(...sortedByOrder(ex.filter(a=>isYes(a.featured)&&(a.images?.length||DATA.preview))).map(a=>projectCard(a,'exhibition')));$('exhibition-list').replaceChildren(...ex.map(a=>{let b=el('button',null,'exhibition-row');b.append(el('span',String(a.year||'')),el('span',a.title),el('span',a.venue||localized(a,'type')),el('span','↗'));b.onclick=()=>openDetail(a,'exhibition');return b}));}
+let aboutPhotos=DATA.about_images||{portrait:[],process:[]};
+function renderAbout(){let portraits=aboutPhotos?.portrait||[],process=aboutPhotos?.process||[];$('portrait').replaceChildren();if(portraits.length)$('portrait').append(image(portraits[0],'Macarena Cárdenas','portrait-img'));else if(DATA.preview)$('portrait').append(placeholder(t('Retrato de Macarena pendiente','Artist portrait pending')));$('portrait').hidden=!portraits.length&&!DATA.preview;document.querySelector('.meet').classList.toggle('text-only', $('portrait').hidden);$('process-grid').replaceChildren(...process.map((src,i)=>image(src,t('Proceso de trabajo ','Studio process ')+(i+1))));if(DATA.preview)while($('process-grid').children.length<2)$('process-grid').append(placeholder(t('Fotografía de taller o proceso pendiente','Studio or process photo pending')));$('process-grid').hidden=!$('process-grid').children.length}
+const photoExtensions=['webp','jpg','jpeg','png','WEBP','JPG','JPEG','PNG'];
+function testPhoto(path){return new Promise(resolve=>{const pic=new Image();pic.onload=()=>resolve(path);pic.onerror=()=>resolve(null);pic.src=path})}
+async function findPhoto(base){
+ for(const ext of photoExtensions){
+  const found=await testPhoto(base+'.'+ext);
+  if(found)return found;
+ }
+ return null;
+}
+async function loadAboutPhotos(){
+ if ([...(aboutPhotos.portrait||[]),...(aboutPhotos.process||[])].some(p=>p.startsWith('data:')))return;
+ const indexes=new Set([1,2,3,4,5,6]);
+ for(const path of aboutPhotos.process||[]){const m=path.match(/macarena_process(\d+)\./i);if(m)indexes.add(Number(m[1]))}
+ const [portrait,...process]=await Promise.all([
+  findPhoto('images/about/macarena_portrait'),
+  ...[...indexes].sort((a,b)=>a-b).map(i=>findPhoto('images/about/macarena_process'+i))
+ ]);
+ aboutPhotos={portrait:portrait?[portrait]:[],process:process.filter(Boolean)};
+ renderAbout();
+}
+async function loadExhibitionPhotos(){
+ const exhibitions=DATA.exhibitions||[];
+ await Promise.all(exhibitions.map(async a=>{
+  if(!/^[a-z0-9_]+$/.test(a.id)||(a.images||[]).some(p=>p.startsWith('data:')))return;
+  const base='images/exhibitions/'+a.id+'/'+a.id+'_';
+  const main=await findPhoto(base+'main');
+  if(!main)return;
+  const existing=(a.images||[]).filter(p=>p.startsWith(base)&&!p.slice(base.length).startsWith('main.'));
+  a.images=[main,...existing];
+  // Cover appears immediately. Additional images are discovered automatically.
+  renderExhibitions();
+  const suffixes=['detail1','detail2','detail3','alt1','alt2','alt3','context1','context2','context3'];
+  const extras=await Promise.all(suffixes.map(s=>findPhoto(base+s)));
+  const known=new Set(extras.filter(Boolean).map(p=>p.replace(/\.[^.]+$/,'')));
+  a.images=[main,...extras.filter(Boolean),...existing.filter(p=>!known.has(p.replace(/\.[^.]+$/,'')))];
+  if(active===a&&kind==='exhibition'&&$('detail').open){if(idx>=a.images.length)idx=0;detail()}
+ }));
+}
+function renderCV(){
+ const items=(DATA.cv||[]).filter(a=>a.category!=='exhibition');
+ const group=(category,es,en)=>{
+  const rows=items.filter(a=>a.category===category);if(!rows.length)return null;
+  const block=el('section',null,'cv-group');block.append(el('h3',t(es,en)));
+  for(const a of rows){
+   const row=el('div',null,'cv-row');
+   const year=String(a.year??'').replace(/\s*\(según PDF\)/i,'');
+   row.append(el('span',year,'cv-year'),el('p',a[lang]||a.es||'','cv-description'));block.append(row);
   }
+  return block;
+ };
+ const left=el('div',null,'cv-column'),right=el('div',null,'cv-column');
+ for(const g of [group('education','Formación','Education'),group('award','Reconocimientos','Recognition')])if(g)left.append(g);
+ const experience=group('experience','Experiencia artística','Artistic experience');if(experience)right.append(experience);
+ const additional=items.filter(a=>!['education','award','experience'].includes(a.category));
+ if(additional.length){const section=el('section',null,'cv-group');section.append(el('h3',t('Otros','Other')));for(const a of additional){const row=el('div',null,'cv-row');row.append(el('span',String(a.year||''),'cv-year'),el('p',a[lang]||a.es,'cv-description'));section.append(row)}right.append(section)}
+ $('cv').replaceChildren(left,right);
+}
 
-  function renderButtons(container, artwork) {
-    container.innerHTML = contactLinks(artwork)
-      .map((l, i) => `<a class="btn${i === 0 ? " primary" : ""}" href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`)
-      .join("");
-  }
+function render(){document.documentElement.lang=lang;$('lang').textContent=t('EN','ES');$('nav').replaceChildren();for(let [id,es,en] of [['works','Obras','Works'],['archive','Archivo','Archive'],['exhibitions','Exposiciones','Exhibitions'],['projects','Proyectos','Projects'],['about','La artista','The artist'],['contact','Contacto','Contact']]){if(id==='projects'&&!DATA.projects?.length||id==='exhibitions'&&!DATA.exhibitions?.length)continue;let a=el('a',t(es,en));a.href='#'+id;a.onclick=()=>{document.querySelector('.nav').classList.remove('open');document.querySelector('.menu-toggle').setAttribute('aria-expanded','false')};$('nav').append(a);$(id+'-title').textContent=id==='about'?t('Conoce a Macarena','Meet Macarena'):t(es,en)}$('filters').replaceChildren();for(let [v,es,en] of [['all','Todas','All'],['available','Disponibles','Available'],['sold','Vendidas','Sold']]){let b=el('button',t(es,en));b.setAttribute('aria-pressed',v===filter);b.onclick=()=>{filter=v;render()};$('filters').append(b)}gallery($('current'),DATA.artworks.filter(a=>a.collection==='current'&&(filter==='all'||a.status===filter)));gallery($('past'),DATA.artworks.filter(a=>a.collection==='archive'));$('bio').textContent=artist('bio');$('statement').textContent=artist('statement');$('cv-title').textContent=t('Formación y trayectoria','Education and experience');renderCV();editorial();$('contact-intro').textContent=t('Para consultas sobre obras disponibles, encargos o colaboraciones.','For inquiries about available artworks, commissions or collaborations.');links($('contacts'));document.querySelector('.menu-toggle').textContent=t('Menú','Menu');$('close').setAttribute('aria-label',t('Cerrar','Close'));if(window.updateHeroLanguage)window.updateHeroLanguage()}
+$('lang').onclick=()=>{lang=t('en','es');render()};$('close').onclick=()=>$('detail').close();$('detail').onclick=e=>{if(e.target===$('detail'))$('detail').close()};document.querySelector('.menu-toggle').onclick=e=>e.currentTarget.setAttribute('aria-expanded',document.querySelector('.nav').classList.toggle('open'));function move(n){if(!active?.images?.length)return;idx=(idx+active.images.length+n)%active.images.length;detail()}document.addEventListener('keydown',e=>{if(!$('detail').open)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft')move(e.key==='ArrowRight'?1:-1)});let start=0;$('photo').addEventListener('touchstart',e=>start=e.changedTouches[0].clientX,{passive:true});$('photo').addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>45)move(dx<0?1:-1)},{passive:true});render();
 
-  renderButtons($("contact-buttons"), null);
-
-  // ---------- Galleries ----------
-  function priceText(a) {
-    if (a.status === "sold") return "Sold";
-    return SITE.showPrices && a.price ? a.price : "Price on request";
-  }
-
-  function renderGallery(container, items) {
-    if (!items.length) {
-      container.innerHTML = `<p class="empty">Nothing here right now. New work coming soon.</p>`;
-      return;
-    }
-    container.innerHTML = "";
-    items.forEach((a) => {
-      const card = document.createElement("figure");
-      card.className = "card" + (a.status === "sold" ? " sold" : "");
-      card.innerHTML = `
-        <img src="${a.image}" alt="${escapeHtml(a.title)}" loading="lazy">
-        <figcaption class="card-info">
-          <div>
-            <div class="card-title">${escapeHtml(a.title)}</div>
-            <div class="card-meta">${escapeHtml([a.medium, a.size].filter(Boolean).join(" · "))}</div>
-          </div>
-          <div class="card-price">${escapeHtml(priceText(a))}</div>
-        </figcaption>`;
-      card.addEventListener("click", () => openLightbox(a));
-      container.appendChild(card);
-    });
-  }
-
-  renderGallery($("gallery-available"), ARTWORKS.filter((a) => a.status !== "sold"));
-  renderGallery($("gallery-archive"), ARTWORKS.filter((a) => a.status === "sold"));
-
-  // ---------- Detail view ----------
-  const lb = $("lightbox");
-
-  function openLightbox(a) {
-    $("lb-image").src = a.image;
-    $("lb-image").alt = a.title;
-    $("lb-title").textContent = a.title;
-    $("lb-details").textContent = [a.medium, a.size, a.year].filter(Boolean).join(" · ");
-    $("lb-price").textContent = priceText(a);
-    if (a.status === "sold") {
-      $("lb-buttons").innerHTML = `<p style="margin:0">This piece has been sold. Ask about similar work or commissions:</p>`;
-      const wrap = document.createElement("div");
-      wrap.className = "contact-buttons";
-      wrap.style.marginTop = "14px";
-      renderButtons(wrap, null);
-      $("lb-buttons").appendChild(wrap);
-    } else {
-      renderButtons($("lb-buttons"), a);
-    }
-    lb.classList.add("open");
-    lb.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
-  }
-
-  function closeLightbox() {
-    lb.classList.remove("open");
-    lb.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "";
-  }
-
-  document.querySelector(".lightbox-close").addEventListener("click", closeLightbox);
-  lb.addEventListener("click", (e) => { if (e.target === lb) closeLightbox(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
-
-  // ---------- Mobile menu ----------
-  const toggle = document.querySelector(".menu-toggle");
-  const nav = document.querySelector(".nav");
-  toggle.addEventListener("click", () => {
-    const open = nav.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", open);
-  });
-  nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => nav.classList.remove("open")));
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-})();
+// The production build already discovers every image in the repository.
+if(DATA.preview){
+ loadAboutPhotos().catch(error=>console.warn('Unable to discover About photographs',error));
+ loadExhibitionPhotos().catch(error=>console.warn('Unable to discover exhibition photographs',error));
+}
