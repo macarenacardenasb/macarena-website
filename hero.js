@@ -17,7 +17,7 @@
   root.hidden=!tiles.length;root.style.gridTemplateColumns='repeat('+Math.max(1,tiles.length)+',minmax(0,1fr))';
   const rotating=tiles.filter(t=>t.options.length>1);
   const eligible=()=>rotating.length&&!userPaused&&!motionPref.matches&&inView&&!document.hidden&&!$('detail').open;
-  function schedule(){generation++;clearTimeout(timer);timer=null;if(eligible())timer=setTimeout(advance,8000)}
+  function schedule(){generation++;clearTimeout(timer);timer=null;if(eligible())timer=setTimeout(advance,4000)}
   async function advance(){
     if(!eligible())return;
     const tile=rotating[nextSlot++%rotating.length],token=generation,next=(tile.index+1)%tile.options.length,old=tile.layers[tile.front],back=tile.layers[1-tile.front],a=tile.options[next];
