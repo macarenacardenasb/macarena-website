@@ -8,6 +8,7 @@ def rows(sheet,required):
  sid=(os.environ.get('GOOGLE_SHEET_ID') or '1xWZ3C-DA7id3aG4xjU2mfks10QyrmZgv4pT5yx2mZ6c').strip()
  if not re.fullmatch(r'[A-Za-z0-9_-]+',sid): raise ValueError('Invalid sheet ID')
  url='https://docs.google.com/spreadsheets/d/'+sid+'/gviz/tq?'+urllib.parse.urlencode({'tqx':'out:csv','sheet':sheet,'headers':'1'})
+ if sheet=='CV': url='https://docs.google.com/spreadsheets/d/'+sid+'/export?format=csv&gid=1107887436'
  with urllib.request.urlopen(url,timeout=45) as res: raw=res.read().decode('utf-8-sig')
  reader=csv.DictReader(io.StringIO(raw))
  if not set(required).issubset(reader.fieldnames or []): raise ValueError('Invalid or missing tab/headers: '+sheet+'; see SHEETS_SETUP.txt')
